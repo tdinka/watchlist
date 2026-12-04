@@ -20,7 +20,7 @@ Household app that pulls together what's on the streaming services they subscrib
 - Region is US (`WATCH_REGION`). Default services: Netflix, HBO Max, Prime Video, Apple TV+.
 
 ## Hosting (Railway project "watchlist", set up Oct 2026)
-- Live at https://watchlist-production-9926.up.railway.app. Repo: GitHub `tdinka/watchlist` (private). Pushing to `main` deploys automatically.
+- Live at https://watchlist.tsegadinka.com (custom domain added Dec 2026; records are in Squarespace Domains; `NEXTAUTH_URL` must match). The old https://watchlist-production-9926.up.railway.app address still works. Repo: GitHub `tdinka/watchlist` (private). Pushing to `main` deploys automatically.
 - Services: `watchlist` (the app), `Postgres` (no public URL; tables are created by `npm start`), `daily-check` (curl image; cron `0 14 * * *` = 7am Pacific; POSTs to `/api/cron/check` with `CRON_SECRET`, which it references from the app's variables).
 - `railway environment edit --service-config` answered "No changes to apply" for deploy settings (CLI 5.63 and 5.71). The cron schedule and start command were set through Railway's GraphQL API (`serviceInstanceUpdate`) with the CLI's signed-in token; a Cloudflare 1010 error means the request needs a `user-agent` header.
 - Email: Resend key "Watchlist" (sending only, tsegadinka.com) in `RESEND_API_KEY`; `EMAIL_FROM` is `Watchlist <watchlist@tsegadinka.com>`. tsegadinka.com was already verified in Resend for the Date Jar. Live sign-in by emailed code confirmed working Oct 2026.
