@@ -39,7 +39,7 @@ export function Nav({ unread }: { unread: number }) {
               <Link
                 key={t.href}
                 href={t.href}
-                className={`rounded-full px-3 py-1.5 text-sm ${isActive(t.href) ? "bg-night-raised text-paper" : "text-paper-muted hover:text-paper"}`}
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${isActive(t.href) ? "bg-night-raised text-paper" : "text-paper-muted hover:text-paper"}`}
               >
                 {t.label}
               </Link>
@@ -53,7 +53,7 @@ export function Nav({ unread }: { unread: number }) {
             }}
           >
             <input
-              className="input w-64 rounded-full py-1.5 text-sm"
+              className="input w-44 rounded-full lg:w-64 py-1.5 text-sm"
               placeholder="Search all your services"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
