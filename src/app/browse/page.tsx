@@ -5,7 +5,7 @@ import { getHouseholdServices } from "@/lib/services";
 import { discover, getGenres, hasTmdbKey, type MediaType } from "@/lib/tmdb";
 import { TitleCard, TitleGrid } from "@/components/TitleCard";
 import { NoServices, TmdbProblem } from "@/components/Notice";
-import { ServiceLogo } from "@/components/ServiceLogos";
+import { FilterSelect } from "@/components/FilterSelect";
 
 export const dynamic = "force-dynamic";
 
@@ -55,41 +55,25 @@ export default async function BrowsePage({ searchParams }: { searchParams: Searc
     <div>
       <h1 className="text-3xl font-bold">Browse</h1>
 
-      <div className="mt-5 space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <Link href={link({ service: undefined })} className={`chip ${!serviceId ? "chip-on" : ""}`}>
-            All my services
-          </Link>
-          {services.map((s) => (
-            <Link key={s.id} href={link({ service: String(s.id) })} className={`chip ${serviceId === s.id ? "chip-on" : ""}`}>
-              <ServiceLogo provider={s} size={18} />
-              {s.name}
-            </Link>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="seg">
           {(["tv", "movie"] as const).map((t) => (
-            <Link key={t} href={link({ type: t, genre: undefined })} className={`chip ${mediaType === t ? "chip-on" : ""}`}>
+            <Link key={t} href={link({ type: t, genre: undefined })} className={`seg-item ${mediaType === t ? "seg-on" : ""}`}>
               {t === "tv" ? "Shows" : "Movies"}
             </Link>
           ))}
-          <span className="mx-1 h-5 w-px bg-night-line" />
-          {SORTS.map((s) => (
-            <Link key={s.value} href={link({ sort: s.value })} className={`chip ${sort === s.value ? "chip-on" : ""}`}>
-              {s.label}
-            </Link>
-          ))}
         </div>
-        <div className="scroll-row !pb-1">
-          <Link href={link({ genre: undefined })} className={`chip shrink-0 ${!genreId ? "chip-on" : ""}`}>
-            All genres
-          </Link>
-          {genres.map((g) => (
-            <Link key={g.id} href={link({ genre: String(g.id) })} className={`chip shrink-0 ${genreId === g.id ? "chip-on" : ""}`}>
-              {g.name}
-            </Link>
-          ))}
-        </div>
+        <FilterSelect
+          label="Service"
+          value={link({ service: serviceId ? String(serviceId) : undefined })}
+          options={[{ href: link({ service: undefined }), label: "All my services" }, ...services.map((p) => ({ href: link({ service: String(p.id) }), label: p.name }))]}
+        />
+        <FilterSelect
+          label="Genre"
+          value={link({ genre: genreId ? String(genreId) : undefined })}
+          options={[{ href: link({ genre: undefined }), label: "All genres" }, ...genres.map((g) => ({ href: link({ genre: String(g.id) }), label: g.name }))]}
+        />
+        <FilterSelect label="Sort" value={link({ sort })} options={SORTS.map((o) => ({ href: link({ sort: o.value }), label: o.label }))} />
       </div>
 
       <div className="mt-6">

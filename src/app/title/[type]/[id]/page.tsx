@@ -29,7 +29,7 @@ function ProviderList({ label, providers, mine }: { label: string; providers: Pr
         {providers.map((p) => (
           <span
             key={p.id}
-            className={`inline-flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm ${mine ? "border-live/60 bg-live-soft" : "border-night-line"}`}
+            className={`inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${mine ? "bg-live-soft" : "bg-night-raised"}`}
           >
             <ServiceLogo provider={p} size={22} />
             {p.name}
@@ -74,7 +74,6 @@ export default async function TitlePage({ params }: { params: { type: string; id
   const leaving = (await leavingFor([{ mediaType, tmdbId: id }], onMine)).get(`${mediaType}:${id}`);
   const alertSetting =
     mediaType === "tv" && isFavorite ? await db.showAlertSetting.findUnique({ where: { userId_tmdbId: { userId: user.id, tmdbId: id } } }) : null;
-  const state = mediaType === "tv" && isFavorite ? await db.showState.findUnique({ where: { tmdbId: id } }) : null;
 
   const facts = [
     date?.slice(0, 4),
@@ -128,9 +127,18 @@ export default async function TitlePage({ params }: { params: { type: string; id
                 {formatLeavesOn(leaving.leavesOn, { weekday: "long", month: "long", day: "numeric" })}.
               </p>
             )}
-            <ProviderList label="Also streaming on" providers={otherStreams} />
-            <ProviderList label="Rent or buy" providers={rentOrBuy.slice(0, 8)} />
-            {availability.link && (
+            {(otherStreams.length > 0 || rentOrBuy.length > 0) && (
+              <details className="group/more">
+                <summary className="cursor-pointer list-none text-sm text-paper-muted hover:text-paper [&::-webkit-details-marker]:hidden">
+                  Other ways to watch <span className="inline-block transition group-open/more:rotate-90">›</span>
+                </summary>
+                <div className="mt-3 space-y-4">
+                  <ProviderList label="Also streaming on" providers={otherStreams} />
+                  <ProviderList label="Rent or buy" providers={rentOrBuy.slice(0, 8)} />
+                </div>
+              </details>
+            )}
+            {availability.link && onMine.length > 0 && (
               <a href={availability.link} target="_blank" rel="noreferrer" className="inline-block text-sm text-marquee underline">
                 Open on a service →
               </a>
@@ -149,7 +157,7 @@ export default async function TitlePage({ params }: { params: { type: string; id
                 </div>
               )}
               {next ? (
-                <div className="card border-flare/50 p-4">
+                <div className="card p-4">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-flare">Next episode</h3>
                   <p className="mt-1 font-medium">
                     S{next.season_number} E{next.episode_number}
@@ -178,7 +186,6 @@ export default async function TitlePage({ params }: { params: { type: string; id
               />
             </div>
           )}
-          {state && <p className="mt-2 text-xs text-paper-faint">Last checked for new episodes {state.checkedAt.toLocaleDateString("en-US")}.</p>}
         </div>
       </div>
 

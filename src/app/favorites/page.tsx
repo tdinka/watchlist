@@ -17,17 +17,17 @@ const TABS: { value: ListName; label: string; hint: string }[] = [
   {
     value: "want",
     label: "Want to watch",
-    hint: "Titles you mean to watch. You'll hear when one arrives on your services or gets a new season. Watched it? Tap the heart to add it to Loved, and the bookmark to take it off this list.",
+    hint: "You'll hear when these arrive on your services, get a new season, or are about to leave.",
   },
   {
     value: "loved",
     label: "Loved",
-    hint: "Titles you've watched and liked. Recommendations are based on these, and you'll hear about new seasons.",
+    hint: "Your recommendations come from these, and you'll hear about new seasons.",
   },
   {
     value: "watched",
     label: "Watched",
-    hint: "Everything you've seen, including films from Letterboxd. These are kept out of your recommendations and don't send alerts.",
+    hint: "Everything you've seen. Kept out of your recommendations, and no alerts.",
   },
 ];
 
@@ -60,25 +60,23 @@ export default async function MyListsPage({ searchParams }: { searchParams: { li
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-3xl font-bold">My lists</h1>
-        <Link href="/import" className="text-sm text-marquee underline">
-          Import more
+        <Link href="/import" className="text-sm text-paper-faint hover:text-paper">
+          Import
         </Link>
       </div>
 
-      <div className="mt-4 grid max-w-lg grid-cols-3 gap-1 rounded-full border border-night-line p-1">
+      <div className="seg mt-4 grid max-w-lg grid-cols-3">
         {TABS.map((t) => (
           <Link
             key={t.value}
             href={href(t.value, type)}
-            className={`rounded-full py-1.5 text-center text-sm ${list === t.value ? "bg-night-raised text-paper" : "text-paper-muted hover:text-paper"}`}
+            className={`seg-item !px-2 ${list === t.value ? "seg-on" : ""}`}
           >
             {t.label} <span className="text-paper-faint">{countFor(t.value)}</span>
           </Link>
         ))}
       </div>
-      <p className="mt-3 max-w-2xl text-sm text-paper-muted">{tab.hint}</p>
-
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {[
           { value: null, label: "All" },
           { value: "tv", label: "Shows" },
@@ -89,12 +87,12 @@ export default async function MyListsPage({ searchParams }: { searchParams: { li
           </Link>
         ))}
       </div>
+      <p className="mt-3 text-sm text-paper-faint">{tab.hint}</p>
 
       {list === "want" && leavingSoon.length > 0 && (
-        <section className="card mt-6 border-ebb/40 p-4">
-          <h2 className="text-lg font-bold">Leaving soon</h2>
-          <p className="mt-0.5 text-sm text-paper-muted">Watch these first: they&apos;re about to leave your services.</p>
-          <ul className="mt-3 divide-y divide-night-line">
+        <section className="card mt-6 p-4">
+          <h2 className="text-lg font-semibold">Leaving soon</h2>
+          <ul className="mt-2 divide-y divide-night-line">
             {leavingSoon.map((f) => {
               const l = leaving.get(`${f.mediaType}:${f.tmdbId}`)!;
               return (
@@ -166,10 +164,9 @@ export default async function MyListsPage({ searchParams }: { searchParams: { li
               const names = f.availableOn ? f.availableOn.split(", ") : [];
               const services = mine.filter((p) => names.includes(p.name));
               let note: string | null = null;
-              if (state?.nextAirDate && state.nextAirDate >= today) note = `Next: S${state.nextSeason} E${state.nextEpisode} on ${shortDate(state.nextAirDate)}`;
-              else if (state?.status === "Ended" || state?.status === "Canceled") note = `Series ${state.status.toLowerCase()}`;
-              else if (state?.lastAirDate) note = `Latest: S${state.lastSeason} E${state.lastEpisode}, ${shortDate(state.lastAirDate)}`;
-              if (f.availableOn === "") note = note ? `${note} · not on your services` : "Not on your services yet";
+              // One short note at most: what's next, or that you can't watch it yet.
+              if (f.availableOn === "" && list !== "watched") note = "Not on your services yet";
+              else if (state?.nextAirDate && state.nextAirDate >= today) note = `Next episode ${shortDate(state.nextAirDate)}`;
               return (
                 <TitleCard
                   key={f.id}

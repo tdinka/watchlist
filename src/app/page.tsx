@@ -9,6 +9,7 @@ import { TitleCard, TitleRow } from "@/components/TitleCard";
 import { NoServices, TmdbProblem } from "@/components/Notice";
 import { ActionButton } from "@/components/ActionButton";
 import { AlertList } from "@/components/AlertList";
+import { ServiceLogo } from "@/components/ServiceLogos";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,11 @@ function interleave(a: TitleSummary[], b: TitleSummary[]) {
   return a.flatMap((t, i) => (b[i] ? [t, b[i]] : [t]));
 }
 
-async function popularOn(service: Provider) {
-  const [tv, movies] = await Promise.all([
-    discover({ mediaType: "tv", providerIds: [service.id] }),
-    discover({ mediaType: "movie", providerIds: [service.id] }),
-  ]);
+// One mixed row for all the household's services; each service's own
+// catalogue is a tap away in Browse (the chips under the row).
+async function popularOnServices(services: Provider[]) {
+  const ids = services.map((s) => s.id);
+  const [tv, movies] = await Promise.all([discover({ mediaType: "tv", providerIds: ids }), discover({ mediaType: "movie", providerIds: ids })]);
   return interleave(tv.results, movies.results).slice(0, 20);
 }
 
@@ -63,14 +64,15 @@ export default async function HomePage() {
     .slice(0, 6);
   const unread = alerts;
 
-  let rows: { heading: string; href: string; titles: TitleSummary[]; service?: Provider }[] = [];
+  let rows: { heading: string; href: string; titles: TitleSummary[] }[] = [];
   let tmdbFailed = !hasTmdbKey();
   if (!tmdbFailed && services.length) {
     try {
-      const [recent, ...perService] = await Promise.all([recentOnServices(services), ...services.map(popularOn)]);
+      const [recent, popular] = await Promise.all([recentOnServices(services), popularOnServices(services)]);
+      const fresh = new Set(recent.map((t) => `${t.mediaType}:${t.id}`));
       rows = [
-        { heading: "Just released on your services", href: "/browse?sort=newest", titles: recent },
-        ...services.map((s, i) => ({ heading: `Popular on ${s.name}`, href: `/browse?service=${s.id}`, titles: perService[i], service: s })),
+        { heading: "New on your services", href: "/browse?sort=newest", titles: recent },
+        { heading: "Popular right now", href: "/browse", titles: popular.filter((t) => !fresh.has(`${t.mediaType}:${t.id}`)) },
       ];
     } catch {
       tmdbFailed = true;
@@ -79,22 +81,20 @@ export default async function HomePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Hi {user.name}</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">Hi {user.name}</h1>
 
       {unread.length > 0 && (
         <section className="mt-6">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">
-              New for you <span className="ml-1 rounded-full bg-flare px-2 py-0.5 align-middle text-xs text-night">{unread.length}</span>
-            </h2>
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">New for you</h2>
             <div className="flex items-center gap-4 text-sm">
               {unread.length > HOME_ALERTS && (
-                <Link href="/alerts" className="text-paper-muted hover:text-paper">
-                  See all {unread.length} →
+                <Link href="/alerts" className="text-paper-faint hover:text-paper">
+                  See all {unread.length}
                 </Link>
               )}
-              <ActionButton url="/api/alerts" className="text-paper-muted hover:text-paper">
-                Mark all as seen
+              <ActionButton url="/api/alerts" className="text-paper-faint hover:text-paper">
+                Mark as seen
               </ActionButton>
             </div>
           </div>
@@ -103,7 +103,7 @@ export default async function HomePage() {
       )}
 
       {ready.length > 0 && (
-        <TitleRow heading="Ready to watch from your list" href="/favorites?list=want">
+        <TitleRow heading="Ready to watch" href="/favorites?list=want">
           {ready.map((f) => (
             <TitleCard
               key={f.id}
@@ -129,16 +129,13 @@ export default async function HomePage() {
       )}
 
       {upcoming.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-3 text-xl font-bold">Coming up on your shows</h2>
-          <div className="flex flex-wrap gap-2">
+        <section className="mt-10">
+          <h2 className="mb-3 text-lg font-semibold">Coming up</h2>
+          <div className="scroll-row !gap-2">
             {upcoming.map((s) => (
-              <Link key={s.tmdbId} href={`/title/tv/${s.tmdbId}`} className="chip">
+              <Link key={s.tmdbId} href={`/title/tv/${s.tmdbId}`} className="chip shrink-0">
                 <span className="text-paper">{s.name}</span>
-                <span>
-                  S{s.nextSeason} E{s.nextEpisode} ·{" "}
-                  {new Date(s.nextAirDate + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
-                </span>
+                <span>{new Date(s.nextAirDate + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
               </Link>
             ))}
           </div>
@@ -160,19 +157,26 @@ export default async function HomePage() {
       ) : tmdbFailed ? (
         <TmdbProblem />
       ) : (
-        rows.map((row) => (
-          <TitleRow key={row.heading} heading={row.heading} href={row.href}>
-            {row.titles.map((t) => (
-              <TitleCard
-                key={`${t.mediaType}:${t.id}`}
-                title={t}
-                compact
-                saved={favKeys.get(`${t.mediaType}:${t.id}`) ?? null}
-                services={row.service ? [row.service] : undefined}
-              />
-            ))}
-          </TitleRow>
-        ))
+        <>
+          {rows.map((row) => (
+            <TitleRow key={row.heading} heading={row.heading} href={row.href}>
+              {row.titles.map((t) => (
+                <TitleCard key={`${t.mediaType}:${t.id}`} title={t} compact saved={favKeys.get(`${t.mediaType}:${t.id}`) ?? null} />
+              ))}
+            </TitleRow>
+          ))}
+          <section className="mt-10">
+            <h2 className="mb-3 text-lg font-semibold">Browse a service</h2>
+            <div className="flex flex-wrap gap-2">
+              {services.map((s) => (
+                <Link key={s.id} href={`/browse?service=${s.id}`} className="chip !py-2 !pl-2 !pr-4 !text-paper">
+                  <ServiceLogo provider={s} size={24} />
+                  {s.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        </>
       )}
     </div>
   );

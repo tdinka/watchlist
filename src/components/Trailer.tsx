@@ -93,7 +93,7 @@ export function TrailerIcon({ title, mediaType, tmdbId }: { title: string; media
         onClick={play}
         aria-label={`Play trailer for ${title}`}
         title="Play trailer"
-        className="grid h-8 w-8 place-items-center rounded-full bg-night/80 text-paper backdrop-blur transition hover:text-marquee"
+        className="grid h-8 w-8 place-items-center rounded-full bg-night/70 text-paper backdrop-blur transition hover:text-marquee"
       >
         <PlayIcon />
       </button>

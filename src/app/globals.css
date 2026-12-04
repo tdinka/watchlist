@@ -30,16 +30,45 @@
     @apply w-full rounded-lg border border-night-line bg-night-surface px-3 py-2 text-paper placeholder:text-paper-faint focus:border-marquee focus:outline-none;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-night-line px-3 py-1 text-sm text-paper-muted hover:border-paper-faint hover:text-paper;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-night-surface px-3 py-1.5 text-sm text-paper-muted transition hover:bg-night-raised hover:text-paper;
   }
+  /* The chosen one of a set: light, not gold, so gold stays for actions. */
   .chip-on {
-    @apply border-marquee bg-marquee text-night hover:border-marquee hover:text-night;
+    @apply bg-paper text-night hover:bg-paper hover:text-night;
+  }
+  /* Two or three choices side by side, e.g. Shows | Movies. */
+  .seg {
+    @apply inline-flex gap-1 rounded-full bg-night-surface p-1;
+  }
+  .seg-item {
+    @apply rounded-full px-4 py-1.5 text-center text-sm text-paper-muted transition hover:text-paper;
+  }
+  .seg-on {
+    @apply bg-night-raised text-paper;
+  }
+  .select {
+    @apply cursor-pointer appearance-none rounded-full bg-night-surface py-1.5 pl-3.5 pr-8 text-sm text-paper transition hover:bg-night-raised focus:outline-none focus-visible:ring-1 focus-visible:ring-paper-faint;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239BA1AE' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 0.8rem;
+  }
+  /* Poster buttons beyond the bookmark: only while the pointer is over the
+     poster (or they have keyboard focus). Touch screens have no "over", so
+     there they're left out; the title page has the same buttons. */
+  .poster-extra {
+    @apply opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100;
+  }
+  @media (hover: none) {
+    .poster-extra {
+      display: none !important;
+    }
   }
   .card {
-    @apply rounded-xl border border-night-line bg-night-surface;
+    @apply rounded-2xl bg-night-surface;
   }
   .scroll-row {
-    @apply -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6;
+    @apply -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6;
     scrollbar-width: none;
   }
 }

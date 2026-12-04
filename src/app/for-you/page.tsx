@@ -36,13 +36,13 @@ export default async function ForYouPage({ searchParams }: { searchParams: { rou
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">For you</h1>
         <Link href={`/for-you?round=${recs.round + 1}`} className="btn-quiet">
-          Show me different ones
+          Different ones
         </Link>
       </div>
-      <p className="mt-1 max-w-2xl text-paper-muted">
+      <p className="mt-1 max-w-2xl text-sm text-paper-faint">
         {favCount === 0
           ? "Highly rated on your services. Tap the heart on a few things you've loved and these will get personal."
-          : "Picked from what you've loved, and all streaming on your services."}
+          : "From what you've loved, all on your services."}
       </p>
       {recs.startedOver && (
         <p className="mt-3 max-w-2xl text-sm text-paper-muted">
@@ -58,9 +58,9 @@ export default async function ForYouPage({ searchParams }: { searchParams: { rou
               services={t.services}
               leaving={leaving.get(`${t.mediaType}:${t.id}`)}
               saved={favKeys.get(`${t.mediaType}:${t.id}`) ?? null}
-              note={t.because ? `Because you liked ${t.because}` : null}
+              note={t.because ? `Like ${t.because}` : null}
             >
-              <ActionButton url="/api/dismiss" body={{ tmdbId: t.id, mediaType: t.mediaType }} className="mt-1 text-xs text-paper-faint hover:text-paper">
+              <ActionButton url="/api/dismiss" body={{ tmdbId: t.id, mediaType: t.mediaType }} className="mt-0.5 text-xs text-paper-faint hover:text-paper">
                 Not for me
               </ActionButton>
             </TitleCard>

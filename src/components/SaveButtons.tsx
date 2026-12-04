@@ -18,7 +18,9 @@ function Icon({ d, filled }: { d: string; filled: boolean }) {
 
 // "Want to watch", "Loved it" and "Watched" each put the title on, or take it
 // off, their own list. Marking it Watched also takes it off Want to watch.
-// Posters only get the first two, to keep them uncluttered.
+// Posters only get the first two, and of those only the bookmark is always
+// there: the heart shows once it's on, or while the pointer is over the
+// poster (`poster-extra` in globals.css), to keep posters uncluttered.
 export function SaveButtons({
   tmdbId,
   mediaType,
@@ -63,7 +65,7 @@ export function SaveButtons({
 
   if (variant === "icons") {
     return (
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         {options.slice(0, 2).map((o) => (
           <button
             key={o.value}
@@ -72,7 +74,7 @@ export function SaveButtons({
             aria-pressed={saved[o.value]}
             aria-label={saved[o.value] ? `Remove ${title} from ${o.name}` : `Add ${title} to ${o.name}`}
             title={saved[o.value] ? `On ${o.name}` : `Add to ${o.name}`}
-            className={`grid h-8 w-8 place-items-center rounded-full bg-night/80 backdrop-blur transition ${saved[o.value] ? "text-marquee" : "text-paper hover:text-marquee"}`}
+            className={`grid h-8 w-8 place-items-center rounded-full bg-night/70 backdrop-blur transition ${saved[o.value] ? "text-marquee" : "text-paper hover:text-marquee"} ${o.value === "loved" && !saved.loved ? "poster-extra" : ""}`}
           >
             <Icon d={o.icon} filled={saved[o.value]} />
           </button>
