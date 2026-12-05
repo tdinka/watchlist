@@ -52,6 +52,13 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
+          <p className="mt-2 text-sm text-paper-muted">
+            Just looking?{" "}
+            <Link href="/demo" className="text-marquee underline">
+              Try the demo
+            </Link>
+            , no account needed.
+          </p>
         </>
       )}
     </div>

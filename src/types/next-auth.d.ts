@@ -5,6 +5,8 @@ declare module "next-auth" {
     user: {
       id: string;
       householdId: string;
+      // True for the shared, look-only demo account.
+      demo?: boolean;
       name?: string | null;
       email?: string | null;
       image?: string | null;

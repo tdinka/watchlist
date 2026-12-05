@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { favoriteKeys } from "@/lib/favorites";
 import { getHouseholdServices } from "@/lib/services";
@@ -33,6 +34,8 @@ async function pickable(providerIds: number[], skip: { has(key: string): boolean
 
 export default async function WelcomePage() {
   const user = await currentUser();
+  // Filling lists is for real accounts; the demo is look-only.
+  if (user.demo) redirect("/");
   const services = await getHouseholdServices(user.householdId);
   if (services.length === 0) return <NoServices />;
   if (!hasTmdbKey()) return <TmdbProblem />;

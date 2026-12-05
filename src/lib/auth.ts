@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { checkCode, normalizeEmail, type Signup } from "@/lib/login-codes";
+import { DEMO_INVITE, ensureDemoUser } from "@/lib/demo";
 
 function generateInviteCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no look-alike characters
@@ -16,7 +17,7 @@ function generateInviteCode(): string {
 async function createAccount(email: string, signup: Signup) {
   if (signup.mode === "join") {
     const household = await db.household.findUnique({ where: { inviteCode: (signup.inviteCode ?? "").toUpperCase().trim() } });
-    if (!household) return null;
+    if (!household || household.inviteCode === DEMO_INVITE) return null;
     return db.user.create({ data: { name: signup.name, email, householdId: household.id } });
   }
   let code = generateInviteCode();
@@ -56,12 +57,24 @@ export const authOptions: NextAuthOptions = {
         return { id: user.id, email: user.email, name: user.name, householdId: user.householdId };
       },
     }),
+    // The public demo: no email or code, always the shared Guest account.
+    // Guests can look but not change anything (see src/middleware.ts).
+    CredentialsProvider({
+      id: "demo",
+      name: "Demo",
+      credentials: {},
+      async authorize() {
+        const user = await ensureDemoUser();
+        return { id: user.id, email: user.email, name: user.name, householdId: user.householdId, demo: true };
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
         token.id = (user as any).id;
         token.householdId = (user as any).householdId;
+        token.demo = Boolean((user as any).demo);
       }
       return token;
     },
@@ -69,6 +82,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.householdId = token.householdId as string;
+        session.user.demo = Boolean(token.demo);
       }
       return session;
     },

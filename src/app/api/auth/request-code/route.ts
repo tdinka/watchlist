@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { DEMO_EMAIL, DEMO_INVITE } from "@/lib/demo";
 import { CodeError, issueCode, normalizeEmail } from "@/lib/login-codes";
 
 const schema = z.object({
@@ -24,7 +25,9 @@ export async function POST(req: Request) {
   }
   const email = normalizeEmail(parsed.data.email);
   const signup = parsed.data.signup;
-  const existing = await db.user.findUnique({ where: { email } });
+  // The demo account has no inbox; it is opened from /demo instead.
+  const existing = email === DEMO_EMAIL ? null : await db.user.findUnique({ where: { email } });
+  if (email === DEMO_EMAIL) return NextResponse.json({ error: "That address can't be used." }, { status: 400 });
 
   if (signup) {
     if (existing) {
@@ -37,7 +40,7 @@ export async function POST(req: Request) {
       const household = signup.inviteCode
         ? await db.household.findUnique({ where: { inviteCode: signup.inviteCode.toUpperCase() } })
         : null;
-      if (!household) return NextResponse.json({ error: "That invite code wasn't found." }, { status: 404 });
+      if (!household || household.inviteCode === DEMO_INVITE) return NextResponse.json({ error: "That invite code wasn't found." }, { status: 404 });
     }
   } else if (!existing) {
     return NextResponse.json({ error: "There's no account with that email. Create one first." }, { status: 404 });

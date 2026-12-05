@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Nav } from "@/components/Nav";
+import { DemoBanner } from "@/components/DemoBanner";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -35,6 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
         <Providers>
+          {session?.user?.demo && <DemoBanner />}
           {session && <Nav unread={unread} />}
           <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:pb-16">{children}</main>
           <footer className="mx-auto max-w-6xl px-4 pb-28 text-xs text-paper-faint sm:px-6 md:pb-8">

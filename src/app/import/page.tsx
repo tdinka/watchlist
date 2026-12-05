@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hasTmdbKey } from "@/lib/tmdb";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 export default async function ImportPage() {
   const me = await currentUser();
+  // Filling lists is for real accounts; the demo is look-only.
+  if (me.demo) redirect("/");
   const user = await db.user.findUnique({ where: { id: me.id }, select: { letterboxdUser: true, letterboxdSyncedAt: true } });
   if (!hasTmdbKey()) return <TmdbProblem />;
   return (

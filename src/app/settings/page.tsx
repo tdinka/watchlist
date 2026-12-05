@@ -5,6 +5,7 @@ import { emailConfigured } from "@/lib/email";
 import { getCatalog } from "@/lib/services";
 import { hasTmdbKey } from "@/lib/tmdb";
 import { TmdbProblem } from "@/components/Notice";
+import { ServiceLogo } from "@/components/ServiceLogos";
 import { CheckNowButton, EmailToggle, HouseholdName, ServicesPicker, SignOutButton } from "./SettingsControls";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,32 @@ export default async function SettingsPage({ searchParams }: { searchParams: { w
     db.household.findUniqueOrThrow({ where: { id: user.householdId }, include: { users: { select: { id: true, name: true } } } }),
   ]);
   const catalog = hasTmdbKey() ? await getCatalog() : [];
+
+  // The demo's settings are fixed, and its invite code and address stay private.
+  if (user.demo) {
+    const mine = catalog.filter((p) => household.services.includes(p.id));
+    return (
+      <div className="space-y-5">
+        <h1 className="text-3xl font-bold">Settings</h1>
+        <Section title="Streaming services" hint="The demo is set up with these. With your own account you tick the ones your household has.">
+          <div className="flex flex-wrap gap-2">
+            {mine.map((p) => (
+              <span key={p.id} className="chip">
+                <ServiceLogo provider={p} size={18} />
+                {p.name}
+              </span>
+            ))}
+          </div>
+        </Section>
+        <Section title="Demo">
+          <p className="mb-3 text-sm text-paper-muted">
+            You&rsquo;re looking at a shared demo. With your own account you get your own lists, alerts by email, and can invite your household.
+          </p>
+          <SignOutButton />
+        </Section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
