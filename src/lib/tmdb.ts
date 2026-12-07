@@ -168,6 +168,42 @@ export async function discoverByKeywords(opts: { mediaType: MediaType; keywordId
   return { results: summaries(data.results, opts.mediaType), totalPages: Math.min(data.total_pages ?? 1, 500) };
 }
 
+// ---- People ---------------------------------------------------------------
+
+export type Person = { id: number; name: string; popularity: number };
+
+export async function searchPeople(query: string): Promise<Person[]> {
+  const data = await tmdb("/search/person", { query, page: 1, include_adult: false, language: "en-US" }, { revalidate: 86400 });
+  return (data.results ?? []).map((p: any) => ({ id: p.id, name: String(p.name ?? ""), popularity: p.popularity ?? 0 }));
+}
+
+export type Credit = { title: TitleSummary; role: "directed" | "created" | "acted" | "wrote" };
+
+// Talk, news and reality shows.
+const GUEST_GENRES = [10767, 10763, 10764];
+
+// What a person acted in, directed, created or wrote. Guest spots, cameos
+// and appearances as themselves are left out: they'd bury the real work.
+export async function getPersonCredits(personId: number): Promise<Credit[]> {
+  const data = await tmdb(`/person/${personId}/combined_credits`, { language: "en-US" }, { revalidate: 86400 });
+  const out: Credit[] = [];
+  for (const raw of data.crew ?? []) {
+    const role = raw.job === "Director" ? "directed" : raw.job === "Creator" ? "created" : raw.job === "Writer" || raw.job === "Screenplay" ? "wrote" : null;
+    const title = role && toSummary(raw);
+    if (role && title) out.push({ title, role });
+  }
+  for (const raw of data.cast ?? []) {
+    const title = toSummary(raw);
+    if (!title || title.genreIds.some((g) => GUEST_GENRES.includes(g))) continue;
+    // Appearing as themselves (award shows, documentaries, cameos) isn't a role.
+    if (/\b(self|himself|herself|themselves)\b/i.test(raw.character ?? "")) continue;
+    // A proper part: a few episodes of a show, or billed reasonably high in a film.
+    if (title.mediaType === "tv" ? (raw.episode_count ?? 0) < 4 : (raw.order ?? 0) > 20) continue;
+    out.push({ title, role: "acted" });
+  }
+  return out;
+}
+
 export async function getGenres(mediaType: MediaType): Promise<{ id: number; name: string }[]> {
   const data = await tmdb(`/genre/${mediaType}/list`, { language: "en-US" }, { revalidate: 7 * 86400 });
   return data.genres ?? [];

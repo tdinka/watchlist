@@ -16,7 +16,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
 
   const form = (
     <form action="/search" className="mt-4 flex gap-2">
-      <input name="q" defaultValue={query} placeholder="A show, a movie, or a theme like Christmas" className="input" autoFocus={!query} aria-label="Search" />
+      <input name="q" defaultValue={query} placeholder="A title, a person, or a theme like Christmas" className="input" autoFocus={!query} aria-label="Search" />
       {showAll && <input type="hidden" name="all" value="1" />}
       <button className="btn-primary">Search</button>
     </form>
@@ -53,7 +53,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   ]);
   const withServices = results.map((r) => ({ ...r, services: onMine.get(`${r.title.mediaType}:${r.title.id}`) ?? [] }));
   // Says why a result is here when its name doesn't contain the search.
-  const reason = (why: Why) => (why.kind === "theme" ? `Theme: ${why.theme}` : why.kind === "description" ? "Mentioned in the description" : undefined);
+  const reason = (why: Why) => (why.kind === "person" ? why.label : why.kind === "theme" ? `Theme: ${why.theme}` : why.kind === "description" ? "Mentioned in the description" : undefined);
   const extras = results.filter((r) => r.why.kind !== "name").length;
   const available = withServices.filter((r) => r.services.length > 0);
   const elsewhere = withServices.filter((r) => r.services.length === 0);
@@ -75,7 +75,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
 
       {extras > 0 && (
         <p className="mt-3 text-sm text-paper-muted">
-          Includes titles about &ldquo;{query}&rdquo; even when it isn&rsquo;t in the name.
+          Includes titles connected to &ldquo;{query}&rdquo; even when it isn&rsquo;t in the name.
         </p>
       )}
 
