@@ -2,7 +2,8 @@ import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { favoriteKeys } from "@/lib/favorites";
 import { getHouseholdServices, servicesForTitles } from "@/lib/services";
-import { hasTmdbKey, searchTitles } from "@/lib/tmdb";
+import { searchEverything, type Why } from "@/lib/search";
+import { hasTmdbKey } from "@/lib/tmdb";
 import { TitleCard, TitleGrid } from "@/components/TitleCard";
 import { TmdbProblem } from "@/components/Notice";
 
@@ -15,7 +16,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
 
   const form = (
     <form action="/search" className="mt-4 flex gap-2">
-      <input name="q" defaultValue={query} placeholder="A show, a movie…" className="input" autoFocus={!query} aria-label="Search" />
+      <input name="q" defaultValue={query} placeholder="A show, a movie, or a theme like Christmas" className="input" autoFocus={!query} aria-label="Search" />
       {showAll && <input type="hidden" name="all" value="1" />}
       <button className="btn-primary">Search</button>
     </form>
@@ -32,15 +33,28 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   }
   if (!hasTmdbKey()) return <TmdbProblem />;
 
-  let results;
+  const mine = await getHouseholdServices(user.householdId);
+  let found;
   try {
-    results = (await searchTitles(query)).results;
+    found = await searchEverything(
+      query,
+      mine.map((p) => p.id),
+    );
   } catch {
     return <TmdbProblem />;
   }
-  const mine = await getHouseholdServices(user.householdId);
-  const [onMine, favKeys] = await Promise.all([servicesForTitles(results, mine), favoriteKeys(user.id)]);
-  const withServices = results.map((t) => ({ title: t, services: onMine.get(`${t.mediaType}:${t.id}`) ?? [] }));
+  const results = found.results;
+  const [onMine, favKeys] = await Promise.all([
+    servicesForTitles(
+      results.map((r) => r.title),
+      mine,
+    ),
+    favoriteKeys(user.id),
+  ]);
+  const withServices = results.map((r) => ({ ...r, services: onMine.get(`${r.title.mediaType}:${r.title.id}`) ?? [] }));
+  // Says why a result is here when its name doesn't contain the search.
+  const reason = (why: Why) => (why.kind === "theme" ? `Theme: ${why.theme}` : why.kind === "description" ? "Mentioned in the description" : undefined);
+  const extras = results.filter((r) => r.why.kind !== "name").length;
   const available = withServices.filter((r) => r.services.length > 0);
   const elsewhere = withServices.filter((r) => r.services.length === 0);
   const qs = (all: boolean) => `/search?q=${encodeURIComponent(query)}${all ? "&all=1" : ""}`;
@@ -59,15 +73,27 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
         </Link>
       </div>
 
+      {extras > 0 && (
+        <p className="mt-3 text-sm text-paper-muted">
+          Includes titles about &ldquo;{query}&rdquo; even when it isn&rsquo;t in the name.
+        </p>
+      )}
+
       <div className="mt-6">
         {available.length > 0 ? (
           <TitleGrid>
-            {available.map(({ title, services }) => (
-              <TitleCard key={`${title.mediaType}:${title.id}`} title={title} services={services} saved={favKeys.get(`${title.mediaType}:${title.id}`) ?? null} />
+            {available.map(({ title, services, why }) => (
+              <TitleCard
+                key={`${title.mediaType}:${title.id}`}
+                title={title}
+                services={services}
+                saved={favKeys.get(`${title.mediaType}:${title.id}`) ?? null}
+                note={reason(why)}
+              />
             ))}
           </TitleGrid>
         ) : (
-          <p className="text-paper-muted">Nothing called &ldquo;{query}&rdquo; is streaming on your services right now.</p>
+          <p className="text-paper-muted">Nothing matching &ldquo;{query}&rdquo; is streaming on your services right now.</p>
         )}
       </div>
 
@@ -76,8 +102,8 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           <h2 className="mb-1 text-xl font-bold">Not on your services</h2>
           <p className="mb-4 text-sm text-paper-muted">Add one to Want to watch and you&apos;ll hear when it arrives on a service you have.</p>
           <TitleGrid>
-            {elsewhere.map(({ title }) => (
-              <TitleCard key={`${title.mediaType}:${title.id}`} title={title} saved={favKeys.get(`${title.mediaType}:${title.id}`) ?? null} />
+            {elsewhere.map(({ title, why }) => (
+              <TitleCard key={`${title.mediaType}:${title.id}`} title={title} saved={favKeys.get(`${title.mediaType}:${title.id}`) ?? null} note={reason(why)} />
             ))}
           </TitleGrid>
         </section>

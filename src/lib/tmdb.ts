@@ -134,6 +134,40 @@ export async function discover(opts: DiscoverOptions) {
   return { results: summaries(data.results, opts.mediaType), totalPages: Math.min(data.total_pages ?? 1, 500) };
 }
 
+// ---- Themes ---------------------------------------------------------------
+
+export type Keyword = { id: number; name: string };
+
+// TMDB tags every title with "keywords": themes such as "christmas",
+// "time travel" or "heist". This finds the tags whose name matches some text.
+export async function searchKeywords(query: string): Promise<Keyword[]> {
+  const data = await tmdb("/search/keyword", { query, page: 1 }, { revalidate: 86400 });
+  return (data.results ?? []).map((k: any) => ({ id: k.id, name: String(k.name ?? "") }));
+}
+
+// Titles carrying any of the given theme tags, most popular first. With
+// `providerIds`, only ones streaming on those services in our region.
+export async function discoverByKeywords(opts: { mediaType: MediaType; keywordIds: number[]; providerIds?: number[]; page?: number }) {
+  const onServices = opts.providerIds && opts.providerIds.length > 0;
+  const data = await tmdb(
+    `/discover/${opts.mediaType}`,
+    {
+      with_keywords: opts.keywordIds.join("|"),
+      watch_region: onServices ? REGION : undefined,
+      with_watch_providers: onServices ? opts.providerIds!.join("|") : undefined,
+      with_watch_monetization_types: onServices ? "flatrate|ads|free" : undefined,
+      sort_by: "popularity.desc",
+      // Without this the long tail of barely-known titles crowds in.
+      "vote_count.gte": onServices ? undefined : 20,
+      include_adult: false,
+      language: "en-US",
+      page: opts.page ?? 1,
+    },
+    { revalidate: 3 * 3600 },
+  );
+  return { results: summaries(data.results, opts.mediaType), totalPages: Math.min(data.total_pages ?? 1, 500) };
+}
+
 export async function getGenres(mediaType: MediaType): Promise<{ id: number; name: string }[]> {
   const data = await tmdb(`/genre/${mediaType}/list`, { language: "en-US" }, { revalidate: 7 * 86400 });
   return data.genres ?? [];
