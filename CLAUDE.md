@@ -3,7 +3,7 @@
 Household app that pulls together what's on the streaming services they subscribe to: browse and search across services, favorites, new-season/episode alerts (in-app + email), recommendations.
 
 ## About the owner
-- Tsega is early in their technical journey. Explain what you're doing in plain language, one step at a time, and say clearly when Tsega needs to do something themselves.
+- Tsega (he/him) is an experienced builder; keep explanations short. Explain what you're doing in plain language, one step at a time, and say clearly when Tsega needs to do something himself.
 - Run GitHub/Railway setup directly with the signed-in `gh` and `railway` CLIs. Before any commit or push, say which files are included and the message. Never force-push.
 
 ## Stack (same as Family Recipe Box)
